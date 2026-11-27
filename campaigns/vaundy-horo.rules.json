@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "campaignName": "Vaundy ASIA ARENA TOUR 2026 “HORO” IN TAIPEI 官方周邊商品 事前線上販售",
+  "client": "好玩國際",
+  "estimatedAt": "2026-10",
+  "note": "份量刻度：小配件=1。M/XL 分界 16 份為估算時訂定，已用於入帳（M箱 1,622、XL箱 192）。",
+  "capacities": {
+    "bag_s": 4,
+    "bag_m": 8,
+    "bag_l": 12,
+    "box_m": 16
+  },
+  "products": [
+    { "match": "Tour T-shirt “HORO”",              "label": "Tour T恤（短T）",     "units": 3, "minPkg": "bag_m", "forceBox": false, "basis": "短T 摺疊後估算" },
+    { "match": "Drawcord T-shirt “HORO”",          "label": "Drawcord T恤（短T）", "units": 3, "minPkg": "bag_m", "forceBox": false, "basis": "短T 摺疊後估算" },
+    { "match": "Brush Logo T-shirt “HORO”",        "label": "Brush Logo T恤（短T）","units": 3, "minPkg": "bag_m", "forceBox": false, "basis": "短T 摺疊後估算" },
+    { "match": "Long Sleeve Tour T-shirt “HORO”",  "label": "長袖T恤",             "units": 3, "minPkg": "bag_l", "forceBox": false, "basis": "長T 摺疊面積大，最少大袋" },
+    { "match": "Logo Jacquard Towel “HORO”",       "label": "提花Logo毛巾",        "units": 4, "minPkg": "bag_s", "forceBox": false, "basis": "大袋可裝 3 條" },
+    { "match": "Reversible Bucket Hat “HORO”",     "label": "雙面漁夫帽",          "units": 3, "minPkg": "bag_m", "forceBox": false, "basis": "帽型最少中袋" },
+    { "match": "Large Tote Bag “HORO”",            "label": "大托特包",            "units": 4, "minPkg": "bag_l", "forceBox": false, "basis": "尺寸大，最少大袋" },
+    { "match": "Mesh Water Bottle Holder “HORO”",  "label": "網狀水壺袋",          "units": 4, "minPkg": "box_m", "forceBox": true,  "basis": "現場規定一定裝紙箱" },
+    { "match": "Rubber Logo Keychain “HORO”",      "label": "橡膠Logo鑰匙圈",      "units": 1, "minPkg": "box_m", "forceBox": true,  "basis": "現場規定一定裝紙箱" },
+    { "match": "Logo Carabiner “HORO”",            "label": "Logo登山扣",          "units": 1, "minPkg": "bag_s", "forceBox": false, "basis": "小配件" },
+    { "match": "Logo Phone Grip “HORO”",           "label": "Logo手機支架",        "units": 1, "minPkg": "bag_s", "forceBox": false, "basis": "小配件" },
+    { "match": "Holographic Sticker Set “HORO”",   "label": "雷射貼紙組",          "units": 1, "minPkg": "bag_s", "forceBox": false, "basis": "小配件" },
+    { "match": "Random Metal Logo Keychain “HORO”","label": "金屬Logo鑰匙圈(隨機款)","units": 1, "minPkg": "bag_s", "forceBox": false, "basis": "小配件" },
+    { "match": "【TAIPEI limited】Rubber Band \"HORO\"", "label": "台北限定橡膠手環", "units": 1, "minPkg": "bag_s", "forceBox": false, "basis": "小配件" }
+  ]
+}

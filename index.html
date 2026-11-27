@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>好玩國際專用工具</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --line:#e3e5e8; --text:#1f2328; --muted:#6b7280; --accent:#1d6fd8; --accent-soft:#e8f0fc; --warn:#b45309; --warn-soft:#fef3c7; --err:#b42318; --err-soft:#fee4e2; --ok:#067647; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Microsoft JhengHei", "PingFang TC", sans-serif; margin: 0; background: var(--bg); color: var(--text); font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .ver { color: var(--muted); font-size: 12px; }
+  nav { display: flex; gap: 4px; padding: 0 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+  nav button { border: 0; background: none; padding: 10px 14px; font-size: 15px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  nav button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 10px; }
+  .drop { border: 2px dashed #c4c9d0; border-radius: 10px; padding: 22px 12px; text-align: center; cursor: pointer; color: var(--muted); }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop strong { color: var(--text); }
+  .btn { display: inline-block; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 14px; font-size: 15px; cursor: pointer; color: var(--text); text-decoration: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .status { margin-top: 8px; font-size: 14px; }
+  .msg { border-radius: 8px; padding: 10px 12px; margin: 8px 0; white-space: pre-wrap; font-size: 14px; }
+  .msg.err { background: var(--err-soft); color: var(--err); }
+  .msg.warn { background: var(--warn-soft); color: var(--warn); }
+  .msg.ok { background: #dcfae6; color: var(--ok); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 14px; margin: 0; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; word-break: break-all; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .stat .n { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 13px; color: var(--muted); }
+  .stat .a { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .stat.total { background: var(--accent-soft); border-color: #bcd3f5; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #fafbfc; font-weight: 600; white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.id { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+  tr.refund td { color: var(--muted); }
+  td.items { min-width: 160px; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; background: #eef0f3; }
+  .tag.box { background: #e0eaff; } .tag.refund { background: #f2f4f7; color: var(--muted); } .tag.missing { background: var(--err-soft); color: var(--err); }
+  input[type=search], select { font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+  .hidden { display: none !important; }
+  @media (max-width: 640px) {
+    main { padding: 12px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .hide-sm { display: none; }
+    input[type=search] { flex: 1 1 100%; }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+<header><h1>好玩國際專用工具</h1><span class="ver" id="ver"></span></header>
+<nav>
+  <button id="tabPkg" class="on" type="button">包材請款</button>
+  <button id="tabInv" type="button">庫存回報</button>
+</nav>
+<main>
+  <!-- ========== 分頁一：包材請款 ========== -->
+  <section id="pagePkg">
+    <div class="card">
+      <h2>1. 上傳訂單 Excel</h2>
+      <div class="drop" id="pkgDrop"><strong>點這裡選擇檔案</strong>，或把檔案拖進來<br><span class="muted">好玩國際售票系統匯出的銷售明細（.xlsx）</span></div>
+      <input type="file" id="pkgFile" accept=".xlsx" class="hidden">
+      <div class="status" id="pkgStatus"></div>
+    </div>
+
+    <div class="card hidden" id="pkgInfo">
+      <h2>2. 檔期與規則</h2>
+      <dl class="kv" id="pkgKv"></dl>
+      <div id="pkgRuleMsg"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="btnImportRules" type="button">臨時匯入規則 JSON</button>
+        <button class="btn hidden" id="btnUseBuiltin" type="button">改回內建規則</button>
+        <input type="file" id="rulesFile" accept=".json,application/json" class="hidden">
+      </div>
+    </div>
+
+    <div class="card hidden" id="pkgMissing">
+      <h2>不能產出</h2>
+      <div class="msg err" id="pkgBlockers"></div>
+      <div id="missingWrap">
+        <div class="tablewrap"><table><thead><tr><th>缺規則的品名（正規化後）</th><th>有效件數</th></tr></thead><tbody id="missingBody"></tbody></table></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="btnCopyMissing" type="button">複製待估清單</button><span class="muted" id="copyMsg"></span></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="pkgStatsCard">
+      <h2>3. 包材統計</h2>
+      <div class="stats" id="pkgStats"></div>
+      <p class="muted" id="pkgCounts"></p>
+      <div class="row">
+        <button class="btn primary" id="btnDownload" type="button">下載加了「使用包材」的 Excel</button>
+        <span class="muted" id="dlMsg"></span>
+      </div>
+    </div>
+
+    <div class="card hidden" id="pkgOrdersCard">
+      <h2>4. 訂單明細（唯讀）</h2>
+      <div class="row" style="margin-bottom:8px">
+        <input type="search" id="fSearch" placeholder="搜尋訂單編號">
+        <select id="fPkg"><option value="">全部包材</option></select>
+        <label class="row" style="gap:4px"><input type="checkbox" id="fNote"> 只看有備註</label>
+        <span class="muted" id="fCount"></span>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>訂單編號</th><th>內容</th><th class="hide-sm">份量</th><th>包材</th><th>訂單備註</th></tr></thead>
+        <tbody id="ordersBody"></tbody>
+      </table></div>
+      <div class="pager"><button class="btn" id="pgPrev" type="button">上一頁</button><span id="pgInfo" class="muted"></span><button class="btn" id="pgNext" type="button">下一頁</button></div>
+    </div>
+  </section>
+
+  <!-- ========== 分頁二：庫存回報 ========== -->
+  <section id="pageInv" class="hidden">
+    <div class="card">
+      <h2>上傳 SG 庫存匯出檔</h2>
+      <p class="muted" style="margin-top:0">把「庫存貨品名稱」「庫存SKU」換回好玩國際原本的品名；其他欄位（含庫存數字）不動，輸出後可直接上傳到他們的系統。</p>
+      <div class="drop" id="invDrop"><strong>點這裡選擇檔案</strong>，或把檔案拖進來<br><span class="muted">SG 庫存批次編輯匯出（batch_edit_….xlsx）</span></div>
+      <input type="file" id="invFile" accept=".xlsx" class="hidden">
+      <div class="status" id="invStatus"></div>
+    </div>
+    <div class="card hidden" id="invResult">
+      <div id="invMsg"></div>
+      <div class="row" style="margin:8px 0"><a class="btn primary hidden" id="invDownload">下載</a></div>
+      <div class="tablewrap"><table><thead><tr><th>SKU</th><th>原本品名</th><th>換成</th></tr></thead><tbody id="invBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<!-- ============================================================
+     判定引擎（純函式，不碰畫面；Node 測試會把這個區塊抽出來執行）
+     ============================================================ -->
+<script id="engine">
+const APP_VERSION = 'v0.3.0';
+
+const HaowanEngine = (function () {
+  'use strict';
+
+  // 包材清單：順序即由小到大（判定依此順序）
+  const PKGS = [
+    { key: 'bag_s',  name: '破壞袋(小)-2元',       price: 2,  kind: 'bag' },
+    { key: 'bag_m',  name: '破壞袋(中)-4元',       price: 4,  kind: 'bag' },
+    { key: 'bag_l',  name: '破壞袋(大)-6元',       price: 6,  kind: 'bag' },
+    { key: 'box_m',  name: '俬儲紙箱(M)(36-45)',   price: 12, kind: 'box' },
+    { key: 'box_xl', name: '俬儲紙箱(XL)(76-90)',  price: 18, kind: 'box' },
+  ];
+  const PKG_INDEX = Object.fromEntries(PKGS.map((p, i) => [p.key, i]));
+  const PKG_BY_KEY = Object.fromEntries(PKGS.map(p => [p.key, p]));
+  const BAGS = PKGS.filter(p => p.kind === 'bag').map(p => p.key);
+  const REFUND_LABEL = '退票-未出貨';
+  const VALID_TYPE = '有效票';
+  const REFUND_TYPE = '系統退票';
+
+  // 品名正規化：去開頭（ n ）編號、合併連續空白、去頭尾空白。不統一引號與全半形。
+  function normalizeName(name) {
+    return String(name == null ? '' : name)
+      .replace(/^\s*（\s*\d+\s*）/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // 規則檢查：回傳錯誤訊息陣列（空陣列＝可用）
+  function validateRules(rules) {
+    const errs = [];
+    if (!rules || rules.schemaVersion !== 1) errs.push('schemaVersion 必須是 1');
+    const cap = (rules && rules.capacities) || {};
+    const capKeys = ['bag_s', 'bag_m', 'bag_l', 'box_m'];
+    capKeys.forEach(k => { if (!(typeof cap[k] === 'number' && cap[k] > 0)) errs.push('capacities.' + k + ' 必須是正數'); });
+    for (let i = 1; i < capKeys.length; i++) {
+      if (cap[capKeys[i]] <= cap[capKeys[i - 1]]) errs.push('capacities 必須由小到大：' + capKeys[i - 1] + ' < ' + capKeys[i]);
+    }
+    const products = (rules && rules.products) || [];
+    if (!Array.isArray(products) || !products.length) errs.push('products 不可為空');
+    const seen = new Set();
+    products.forEach((p, i) => {
+      const tag = '第 ' + (i + 1) + ' 款（' + (p && p.match) + '）';
+      const m = normalizeName(p && p.match);
+      if (!m) errs.push(tag + '：match 不可為空');
+      if (seen.has(m)) errs.push(tag + '：match 重複');
+      seen.add(m);
+      if (!(typeof p.units === 'number' && p.units > 0)) errs.push(tag + '：units 必須是正數');
+      if (!(p.minPkg in PKG_INDEX)) errs.push(tag + '：minPkg 不認得（' + p.minPkg + '）');
+      if (typeof p.forceBox !== 'boolean') errs.push(tag + '：forceBox 必須是 true/false');
+    });
+    return errs;
+  }
+
+  // 建立比對器：normalize(name) 以 normalize(match) 開頭；多筆符合取 match 最長
+  function makeMatcher(products) {
+    const list = products
+      .map(p => ({ m: normalizeName(p.match), p }))
+      .sort((a, b) => b.m.length - a.m.length);
+    const cache = new Map();
+    return function findRule(name) {
+      const n = normalizeName(name);
+      if (cache.has(n)) return cache.get(n);
+      let hit = null;
+      for (const x of list) { if (n.startsWith(x.m)) { hit = x.p; break; } }
+      cache.set(n, hit);
+      return hit;
+    };
+  }
+
+  // 單張訂單判定（items：該單有效票各列對應的規則）
+  function decide(items, cap) {
+    let U = 0, minIdx = 0, force = false;
+    for (const r of items) {
+      U += r.units;
+      const mi = PKG_INDEX[r.minPkg];
+      if (mi > minIdx) minIdx = mi;
+      if (r.forceBox) force = true;
+    }
+    const minIsBox = PKGS[minIdx].kind === 'box';
+    let key;
+    if (force || minIsBox || U > cap.bag_l) {
+      key = U <= cap.box_m ? 'box_m' : 'box_xl';
+      if (PKG_INDEX[key] < minIdx) key = PKGS[minIdx].key;   // min 是 box_xl 時不降成 M箱
+    } else {
+      key = BAGS.find(k => PKG_INDEX[k] >= minIdx && U <= cap[k]);
+      // U <= bag_l 且 min 是袋子時一定找得到（bag_l 容量 >= U）
+    }
+    return { U, key };
+  }
+
+  /**
+   * 主函式
+   * rows：[{ 訂單編號, 票種名稱, 票卷型態, 活動名稱, 訂單備註 }]（原檔資料列順序）
+   * rules：schemaVersion 1 規則
+   * 回傳：
+   *   rowLabels[i]  第 i 列要填入「使用包材」的文字（有阻擋問題時為 null）
+   *   orders        [{ id, rowIdx[], status:'valid'|'refund', U, pkg, items:{label:count}, note }]
+   *   stats         { byPkg:[{key,name,price,count,amount}], validOrders, refundOrders, totalCount, totalAmount }
+   *   missing       [{ name, count }]   有效票中找不到規則的品名（正規化後）
+   *   campaigns     [{ name, count }]   活動名稱分布
+   *   unknownTypes  [{ type, count }]   票卷型態不是 有效票／系統退票 的
+   *   blockers      阻擋產出的原因（文字陣列）；空陣列才可產出
+   */
+  function evaluate(rows, rules) {
+    const blockers = [];
+    const ruleErrs = validateRules(rules);
+    if (ruleErrs.length) {
+      return { rowLabels: null, orders: [], stats: null, missing: [], campaigns: [], unknownTypes: [], blockers: ruleErrs.map(e => '規則錯誤：' + e) };
+    }
+    const findRule = makeMatcher(rules.products);
+    const cap = rules.capacities;
+
+    const campaignCount = new Map(), typeCount = new Map(), missingCount = new Map();
+    const orderMap = new Map();
+    rows.forEach((r, i) => {
+      const id = String(r['訂單編號'] == null ? '' : r['訂單編號']).trim();
+      let o = orderMap.get(id);
+      if (!o) { o = { id, rowIdx: [], note: '' }; orderMap.set(id, o); }
+      o.rowIdx.push(i);
+      const note = String(r['訂單備註'] || '').trim();
+      if (note && !o.note) o.note = note;
+      const c = String(r['活動名稱'] || '').trim();
+      campaignCount.set(c, (campaignCount.get(c) || 0) + 1);
+      const t = String(r['票卷型態'] || '').trim();
+      if (t !== VALID_TYPE && t !== REFUND_TYPE) typeCount.set(t, (typeCount.get(t) || 0) + 1);
+    });
+
+    const counts = Object.fromEntries(PKGS.map(p => [p.key, 0]));
+    const rowLabels = new Array(rows.length);
+    const orders = [];
+    let validOrders = 0, refundOrders = 0;
+
+    for (const o of orderMap.values()) {
+      const items = [], summary = {};
+      for (const i of o.rowIdx) {
+        const r = rows[i];
+        if (String(r['票卷型態'] || '').trim() !== VALID_TYPE) { rowLabels[i] = REFUND_LABEL; continue; }
+        const rule = findRule(r['票種名稱']);
+        if (!rule) {
+          const n = normalizeName(r['票種名稱']);
+          missingCount.set(n, (missingCount.get(n) || 0) + 1);
+          continue;
+        }
+        items.push(rule);
+        const lb = rule.label || rule.match;
+        summary[lb] = (summary[lb] || 0) + 1;
+      }
+      const validRows = o.rowIdx.filter(i => String(rows[i]['票卷型態'] || '').trim() === VALID_TYPE);
+      if (!validRows.length) {
+        refundOrders++;
+        orders.push({ id: o.id, rowIdx: o.rowIdx, status: 'refund', U: 0, pkg: null, items: summary, note: o.note });
+        continue;
+      }
+      if (items.length !== validRows.length) {   // 有缺規則：此單不判定
+        orders.push({ id: o.id, rowIdx: o.rowIdx, status: 'missing', U: null, pkg: null, items: summary, note: o.note });
+        continue;
+      }
+      const d = decide(items, cap);
+      validOrders++;
+      counts[d.key]++;
+      const name = PKG_BY_KEY[d.key].name;
+      for (const i of validRows) rowLabels[i] = name;
+      orders.push({ id: o.id, rowIdx: o.rowIdx, status: 'valid', U: d.U, pkg: d.key, items: summary, note: o.note });
+    }
+
+    const missing = [...missingCount].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+    const campaigns = [...campaignCount].map(([name, count]) => ({ name, count }));
+    const unknownTypes = [...typeCount].map(([type, count]) => ({ type, count }));
+    if (missing.length) blockers.push('有 ' + missing.length + ' 種品名找不到規則');
+    if (campaigns.length > 1) blockers.push('檔案內有 ' + campaigns.length + ' 種活動名稱');
+    if (unknownTypes.length) blockers.push('有不認得的票卷型態：' + unknownTypes.map(x => x.type || '（空白）').join('、'));
+    if (orderMap.has('')) blockers.push('有資料列沒有訂單編號');
+
+    const byPkg = PKGS.map(p => ({ key: p.key, name: p.name, price: p.price, count: counts[p.key], amount: counts[p.key] * p.price }));
+    const stats = {
+      byPkg, validOrders, refundOrders,
+      totalCount: byPkg.reduce((s, x) => s + x.count, 0),
+      totalAmount: byPkg.reduce((s, x) => s + x.amount, 0),
+    };
+    return { rowLabels: blockers.length ? null : rowLabels, orders, stats, missing, campaigns, unknownTypes, blockers };
+  }
+
+  // 「複製待估清單」純文字
+  function missingListText(campaignName, missing) {
+    return ['活動名稱：' + campaignName, '以下品名尚無包材規則（品名｜有效件數）：']
+      .concat(missing.map(m => m.name + '｜' + m.count)).join('\n');
+  }
+
+  // 依活動名稱找內建檔期
+  function findCampaign(campaigns, name) {
+    const n = String(name || '').trim();
+    return campaigns.find(c => c.campaignName.trim() === n) || null;
+  }
+
+  // 庫存回報：SKU → 原始品名。rows 為 [{庫存貨品名稱, 庫存SKU, ...}]；回傳新列與找不到的 SKU
+  function mapInventory(rows, skuMap) {
+    const unknown = [];
+    const out = rows.map(r => {
+      const sku = String(r['庫存SKU'] == null ? '' : r['庫存SKU']).trim();
+      if (!Object.prototype.hasOwnProperty.call(skuMap, sku)) { unknown.push(sku); return r; }
+      return Object.assign({}, r, { '庫存貨品名稱': skuMap[sku], '庫存SKU': skuMap[sku] });
+    });
+    return { rows: out, unknown };
+  }
+
+  return { PKGS, REFUND_LABEL, normalizeName, validateRules, makeMatcher, decide, evaluate, missingListText, findCampaign, mapInventory };
+})();
+</script>
+
+<!-- ============================================================
+     讀檔與寫檔（不碰畫面；XLSX、JSZip 由呼叫端傳入，Node 測試同樣抽出執行）
+     讀：SheetJS 讀值。寫：JSZip 直接改 xlsx 內部 XML，其他檔案一個位元組都不動
+     ============================================================ -->
+<script id="xlsxio">
+const HaowanXlsx = (function () {
+  'use strict';
+
+  // ---------- 小工具 ----------
+  function colToNum(col) { let n = 0; for (const ch of col) n = n * 26 + (ch.charCodeAt(0) - 64); return n; }
+  function numToCol(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function xmlEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function xmlUnesc(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); }
+  function attrs(tag) { const o = {}; tag.replace(/([\w:]+)="([^"]*)"/g, (m, k, v) => { o[k] = v; return m; }); return o; }
+  function setAttr(tag, name, value) {
+    const re = new RegExp('(\\s' + name.replace(':', '\\:') + '=")[^"]*(")');
+    return re.test(tag) ? tag.replace(re, (m, a, b) => a + value + b) : tag.replace(/(\/?>)$/, ' ' + name + '="' + value + '"$1');
+  }
+  function inlineCell(ref, text, s) {
+    const t = String(text);
+    const sp = /^\s|\s$/.test(t) ? ' xml:space="preserve"' : '';
+    return '<c r="' + ref + '"' + (s != null ? ' s="' + s + '"' : '') + ' t="inlineStr"><is><t' + sp + '>' + xmlEsc(t) + '</t></is></c>';
+  }
+  // 範圍字串 "A1:AW15260" 的結束欄若等於 oldCol 就換成 newCol
+  function extendRef(ref, oldCol, newCol) {
+    return ref.replace(/^(\$?[A-Z]+\$?\d+):(\$?)([A-Z]+)(\$?\d+)$/, (m, a, d1, col, rest) => (col === oldCol ? a + ':' + d1 + newCol + rest : m));
+  }
+
+  // ---------- 讀取器（以後別的格式就再加一個讀取器） ----------
+  const READERS = [
+    {
+      id: 'haowan-ticket',
+      label: '好玩國際售票系統（銷售明細表）',
+      preferSheet: '銷售明細表',
+      required: ['訂單編號', '票種名稱', '票卷型態', '活動名稱'],
+      optional: ['訂單備註'],
+    },
+  ];
+
+  function headerIndex(headRow, reader) {
+    const map = {}, cols = {};
+    headRow.forEach((h, i) => { const k = String(h == null ? '' : h).replace(/\s+/g, '').trim(); if (k && !(k in map)) map[k] = i; });
+    const missing = [];
+    for (const k of reader.required) { if (k in map) cols[k] = map[k]; else missing.push(k); }
+    for (const k of reader.optional) { if (k in map) cols[k] = map[k]; }
+    return { cols, missing, headerCount: headRow.filter(h => h != null && String(h).trim()).length };
+  }
+
+  /**
+   * 讀訂單檔。回傳 { reader, sheetName, rows:[{...欄位, __row:Excel列號}], colMap:{欄名:'欄字母'}, hasOutputCol }
+   * 找不到合適的工作表時丟出錯誤（訊息給使用者看）。
+   */
+  function readOrderFile(XLSX, u8) {
+    const base = { type: 'array', cellHTML: false, cellFormula: false, cellNF: false, cellStyles: false, cellText: false, cellDates: false };
+    const names = XLSX.read(u8, Object.assign({}, base, { bookSheets: true })).SheetNames;
+    for (const reader of READERS) {
+      const order = names.includes(reader.preferSheet) ? [reader.preferSheet].concat(names.filter(n => n !== reader.preferSheet)) : names;
+      for (const sheetName of order) {
+        const wb = XLSX.read(u8, Object.assign({}, base, { sheets: [sheetName] }));
+        const ws = wb.Sheets[sheetName];
+        if (!ws || !ws['!ref']) continue;
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const head = [];
+        for (let c = range.s.c; c <= range.e.c; c++) { const cell = ws[XLSX.utils.encode_cell({ r: range.s.r, c })]; head[c] = cell ? cell.v : null; }
+        const hi = headerIndex(head, reader);
+        if (hi.missing.length) continue;
+        const keys = Object.keys(hi.cols);
+        const rows = [];
+        for (let r = range.s.r + 1; r <= range.e.r; r++) {
+          const o = {}; let any = false;
+          for (const k of keys) {
+            const cell = ws[XLSX.utils.encode_cell({ r, c: hi.cols[k] })];
+            const v = cell == null || cell.v == null ? '' : String(cell.v);
+            if (v !== '') any = true;
+            o[k] = v;
+          }
+          if (!any) continue;
+          o.__row = r + 1;
+          rows.push(o);
+        }
+        const colMap = {};
+        for (const k of keys) colMap[k] = numToCol(hi.cols[k] + 1);
+        const hasOutputCol = head.some(h => String(h == null ? '' : h).trim() === '使用包材');
+        return { reader, sheetName, headerRow: range.s.r + 1, rows, colMap, hasOutputCol, sheetNames: names };
+      }
+    }
+    throw new Error('找不到訂單工作表：需要有「' + READERS[0].required.join('」「') + '」這些欄位。檔案內的工作表：' + names.join('、'));
+  }
+
+  // ---------- 寫出 ----------
+  const REL_WS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet';
+  const CT_WS = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
+
+  function resolveTarget(target) {
+    if (target.startsWith('/')) return target.slice(1);
+    const parts = ('xl/' + target).split('/'); const out = [];
+    for (const p of parts) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
+    return out.join('/');
+  }
+
+  function buildStatsSheetXml(rows, headStyle) {
+    // rows：[[{v, t:'s'|'n', strong?}, ...], ...]；null 代表空列
+    let maxC = 1;
+    const body = rows.map((cells, ri) => {
+      const r = ri + 1;
+      if (!cells || !cells.length) return '<row r="' + r + '"/>';
+      maxC = Math.max(maxC, cells.length);
+      const cs = cells.map((c, ci) => {
+        if (c == null || c.v === '' || c.v == null) return '';
+        const ref = numToCol(ci + 1) + r;
+        const s = c.strong && headStyle != null ? headStyle : null;
+        if (c.t === 'n') return '<c r="' + ref + '"' + (s != null ? ' s="' + s + '"' : '') + '><v>' + Number(c.v) + '</v></c>';
+        return inlineCell(ref, c.v, s);
+      }).join('');
+      return '<row r="' + r + '">' + cs + '</row>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<dimension ref="A1:' + numToCol(maxC) + rows.length + '"/>'
+      + '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="15"/>'
+      + '<cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="44" customWidth="1"/><col min="3" max="4" width="14" customWidth="1"/></cols>'
+      + '<sheetData>' + body + '</sheetData>'
+      + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'
+      + '</worksheet>';
+  }
+
+  /**
+   * 在原檔加一欄並新增統計工作表。
+   * opts: { sheetName, header, labelsByRow: Map(Excel列號 → 文字), statsName, statsRows, colWidth }
+   * 回傳 { data: Uint8Array, changed: [被修改的 zip 路徑], added: [新增的 zip 路徑], newCol }
+   */
+  async function writePackagingXlsx(JSZip, u8, opts) {
+    const zip = await JSZip.loadAsync(u8);
+    const changed = [], added = [];
+    const read = async p => { const f = zip.file(p); if (!f) throw new Error('xlsx 內缺少 ' + p); return f.async('string'); };
+
+    // 1. workbook.xml → 找目標工作表的 r:id 與順序
+    let wbXml = await read('xl/workbook.xml');
+    const sheetTags = wbXml.match(/<sheet\b[^>]*\/>/g) || [];
+    const sheetInfos = sheetTags.map(t => ({ tag: t, a: attrs(t) }));
+    const idKey = Object.keys((sheetInfos[0] || { a: {} }).a).find(k => /:id$/.test(k));
+    if (!idKey) throw new Error('workbook.xml 格式不認得');
+    const relPrefix = idKey.split(':')[0];
+    const sheetIdx = sheetInfos.findIndex(s => xmlUnesc(s.a.name) === opts.sheetName);
+    if (sheetIdx < 0) throw new Error('workbook.xml 找不到工作表「' + opts.sheetName + '」');
+    if (sheetInfos.some(s => xmlUnesc(s.a.name) === opts.statsName)) throw new Error('這個檔案已經有「' + opts.statsName + '」工作表，請改用客戶的原始檔');
+
+    // 2. workbook.xml.rels → 工作表實際檔案
+    let relsXml = await read('xl/_rels/workbook.xml.rels');
+    const relTags = relsXml.match(/<Relationship\b[^>]*\/>/g) || [];
+    const rels = relTags.map(t => attrs(t));
+    const rel = rels.find(r => r.Id === sheetInfos[sheetIdx].a[idKey]);
+    if (!rel) throw new Error('workbook.xml.rels 找不到工作表的關聯');
+    const sheetPath = resolveTarget(rel.Target);
+
+    // 3. 工作表 XML
+    let xml = await read(sheetPath);
+    const dimM = xml.match(/<dimension\b[^>]*\bref="([^"]+)"[^>]*\/>/);
+    let lastCol = 0;
+    if (dimM) { const m = dimM[1].match(/:\$?([A-Z]+)\$?\d+$/); if (m) lastCol = colToNum(m[1]); }
+    const sdStart = xml.indexOf('<sheetData');
+    const sdOpenEnd = xml.indexOf('>', sdStart) + 1;
+    const sdEnd = xml.indexOf('</sheetData>', sdOpenEnd);
+    if (sdStart < 0 || sdEnd < 0) throw new Error('工作表 XML 找不到 sheetData');
+    // 標題列最後一格，保險起見一起算
+    const firstRowM = xml.slice(sdOpenEnd, Math.min(sdEnd, sdOpenEnd + 200000)).match(/<row\b[^>]*>([\s\S]*?)<\/row>/);
+    if (firstRowM) { const refs = firstRowM[1].match(/<c\b[^>]*\br="([A-Z]+)\d+"/g) || []; for (const t of refs) lastCol = Math.max(lastCol, colToNum(t.match(/r="([A-Z]+)/)[1])); }
+    if (!lastCol) throw new Error('無法判斷工作表的最後一欄');
+    const oldCol = numToCol(lastCol), newColN = lastCol + 1, newCol = numToCol(newColN);
+
+    // 3a. 逐列插入
+    const sd = xml.slice(sdOpenEnd, sdEnd);
+    const out = [];
+    let pos = 0, prevRow = 0, inserted = 0, headerStyle = null;
+    const rowRe = /<row\b([^>]*?)(\/>|>([\s\S]*?)<\/row>)/g;
+    let m;
+    while ((m = rowRe.exec(sd))) {
+      out.push(sd.slice(pos, m.index));
+      pos = rowRe.lastIndex;
+      let open = '<row' + m[1] + '>';
+      const a = attrs(open);
+      const rn = a.r ? parseInt(a.r, 10) : prevRow + 1;
+      prevRow = rn;
+      let inner = m[2] === '/>' ? '' : m[3];
+      let label = null;
+      const hr = opts.headerRow || 1;
+      if (rn === hr) label = opts.header;
+      else if (opts.labelsByRow.has(rn)) label = opts.labelsByRow.get(rn);
+      if (label == null) { out.push(m[0]); continue; }
+      // 沿用同列最後一欄（原本的最後一欄）的樣式
+      const lastCellM = inner.match(new RegExp('<c\\b[^>]*\\br="' + oldCol + rn + '"[^>]*>'));
+      const s = lastCellM ? attrs(lastCellM[0]).s : undefined;
+      if (rn === hr) headerStyle = s;
+      if (a.spans) {
+        const parts = a.spans.split(' ');
+        const lp = parts[parts.length - 1].split(':');
+        if (parseInt(lp[1], 10) === lastCol) { lp[1] = String(newColN); parts[parts.length - 1] = lp.join(':'); open = setAttr(open, 'spans', parts.join(' ')); }
+      }
+      out.push(open + inner + inlineCell(newCol + rn, label, s) + '</row>');
+      if (rn !== hr) inserted++;
+    }
+    out.push(sd.slice(pos));
+    if (inserted !== opts.labelsByRow.size) throw new Error('寫入列數不符：應寫 ' + opts.labelsByRow.size + ' 列，實際 ' + inserted + ' 列');
+    let head = xml.slice(0, sdOpenEnd), tail = xml.slice(sdEnd);
+
+    // 3b. dimension、autoFilter
+    head = head.replace(/(<dimension\b[^>]*\bref=")([^"]+)(")/, (x, p, ref, q) => p + extendRef(ref, oldCol, newCol) + q);
+    tail = tail.replace(/(<autoFilter\b[^>]*\bref=")([^"]+)(")/, (x, p, ref, q) => p + extendRef(ref, oldCol, newCol) + q);
+
+    // 3c. 欄寬：新欄若被既有 <col> 範圍蓋到就拆開
+    const colW = opts.colWidth || 22;
+    if (/<cols>/.test(head)) {
+      let done = false;
+      head = head.replace(/<col\b[^>]*\/>/g, tag => {
+        if (done) return tag;
+        const ca = attrs(tag); const mn = +ca.min, mx = +ca.max;
+        if (newColN < mn || newColN > mx) return tag;
+        done = true;
+        const mine = setAttr(setAttr(setAttr(setAttr(tag, 'min', newColN), 'max', newColN), 'width', colW), 'customWidth', '1').replace(/\shidden="[^"]*"/, '');
+        const before = mn < newColN ? setAttr(setAttr(tag, 'min', mn), 'max', newColN - 1) : '';
+        const after = mx > newColN ? setAttr(setAttr(tag, 'min', newColN + 1), 'max', mx) : '';
+        return before + mine + after;
+      });
+      if (!done) {
+        // 依 min 排序插入
+        const colsM = head.match(/<cols>([\s\S]*?)<\/cols>/);
+        const tags = colsM[1].match(/<col\b[^>]*\/>/g) || [];
+        tags.push('<col min="' + newColN + '" max="' + newColN + '" width="' + colW + '" customWidth="1"/>');
+        tags.sort((x, y) => attrs(x).min - attrs(y).min);
+        head = head.replace(/<cols>[\s\S]*?<\/cols>/, '<cols>' + tags.join('') + '</cols>');
+      }
+    } else {
+      head = head.replace(/(<sheetData\b)/, '<cols><col min="' + newColN + '" max="' + newColN + '" width="' + colW + '" customWidth="1"/></cols>$1');
+    }
+    xml = head + out.join('') + tail;
+    zip.file(sheetPath, xml); changed.push(sheetPath);
+
+    // 4. workbook.xml：篩選範圍、新增工作表
+    wbXml = wbXml.replace(/<definedName\b([^>]*)>([^<]*)<\/definedName>/g, (x, at, body) => {
+      const da = attrs('<d' + at + '>');
+      if (da.name !== '_xlnm._FilterDatabase' || String(da.localSheetId) !== String(sheetIdx)) return x;
+      const nb = body.replace(/(![\s\S]*?:\$?)([A-Z]+)(\$?\d+)\s*$/, (y, p, col, rest) => (col === oldCol ? p + newCol + rest : y));
+      return '<definedName' + at + '>' + nb + '</definedName>';
+    });
+    let n = 1; while (zip.file('xl/worksheets/sheet' + n + '.xml')) n++;
+    const newSheetPath = 'xl/worksheets/sheet' + n + '.xml';
+    let rid = 1; const ids = new Set(rels.map(r => r.Id)); while (ids.has('rId' + rid)) rid++;
+    const newRid = 'rId' + rid;
+    const maxSheetId = Math.max.apply(null, sheetInfos.map(s => +s.a.sheetId || 0));
+    wbXml = wbXml.replace('</sheets>', '<sheet name="' + xmlEsc(opts.statsName) + '" sheetId="' + (maxSheetId + 1) + '" ' + relPrefix + ':id="' + newRid + '"/></sheets>');
+    zip.file('xl/workbook.xml', wbXml); changed.push('xl/workbook.xml');
+
+    relsXml = relsXml.replace('</Relationships>', '<Relationship Id="' + newRid + '" Type="' + REL_WS + '" Target="worksheets/sheet' + n + '.xml"/></Relationships>');
+    zip.file('xl/_rels/workbook.xml.rels', relsXml); changed.push('xl/_rels/workbook.xml.rels');
+
+    let ct = await read('[Content_Types].xml');
+    ct = ct.replace('</Types>', '<Override PartName="/' + newSheetPath + '" ContentType="' + CT_WS + '"/></Types>');
+    zip.file('[Content_Types].xml', ct); changed.push('[Content_Types].xml');
+
+    zip.file(newSheetPath, buildStatsSheetXml(opts.statsRows, headerStyle)); added.push(newSheetPath);
+
+    const data = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    return { data, changed, added, newCol, sheetPath };
+  }
+
+  // 包材統計工作表內容（v1 §6.3＋註記）
+  function packagingStatsRows(stats, meta) {
+    const S = v => ({ v, t: 's' }), N = v => ({ v, t: 'n' });
+    const rows = [[Object.assign(S('包材'), { strong: true }), Object.assign(S('單價'), { strong: true }), Object.assign(S('數量（單）'), { strong: true }), Object.assign(S('小計'), { strong: true })]];
+    for (const p of stats.byPkg) rows.push([S(p.name), N(p.price), N(p.count), N(p.amount)]);
+    rows.push([Object.assign(S('合計'), { strong: true }), null, Object.assign(N(stats.totalCount), { strong: true }), Object.assign(N(stats.totalAmount), { strong: true })]);
+    rows.push(null);
+    rows.push([S('有效訂單數'), N(stats.validOrders)]);
+    rows.push([S('退票訂單數（未出貨，不計費）'), N(stats.refundOrders)]);
+    rows.push([S('規則來源'), S(meta.ruleSource)]);
+    rows.push([S('工具版本'), S(meta.appVersion)]);
+    rows.push([S('原檔名'), S(meta.fileName)]);
+    rows.push([S('產出時間（台灣）'), S(meta.generatedAt)]);
+    return rows;
+  }
+
+  // ---------- 庫存回報：SG 匯出檔 → 品名、SKU 換回原始品名 ----------
+  // 在原活頁簿上直接改這兩欄的儲存格（其他欄位與格式不動），再用 SheetJS 寫出。
+  function writeInventoryXlsx(XLSX, u8, skuMap) {
+    const wb = XLSX.read(u8, { type: 'array', cellStyles: true, cellNF: true });
+    const NAME = '庫存貨品名稱', SKU = '庫存SKU';
+    for (const sheetName of wb.SheetNames) {
+      const ws = wb.Sheets[sheetName];
+      if (!ws['!ref']) continue;
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const hr = range.s.r;
+      let cName = -1, cSku = -1;
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        const cell = ws[XLSX.utils.encode_cell({ r: hr, c })];
+        const h = cell ? String(cell.v).replace(/\s+/g, '') : '';
+        if (h === NAME && cName < 0) cName = c;
+        if (h === SKU && cSku < 0) cSku = c;
+      }
+      if (cName < 0 || cSku < 0) continue;
+      const unknown = [], changes = [];
+      let count = 0;
+      for (let r = hr + 1; r <= range.e.r; r++) {
+        const skuCell = ws[XLSX.utils.encode_cell({ r, c: cSku })];
+        const sku = skuCell && skuCell.v != null ? String(skuCell.v).trim() : '';
+        if (!sku) continue;
+        count++;
+        if (!Object.prototype.hasOwnProperty.call(skuMap, sku)) { unknown.push({ row: r + 1, sku }); continue; }
+        const nameCell = ws[XLSX.utils.encode_cell({ r, c: cName })];
+        changes.push({ r, sku, before: nameCell ? String(nameCell.v) : '', after: skuMap[sku] });
+      }
+      if (unknown.length) return { data: null, unknown, count, sheetName, cols: { name: numToCol(cName + 1), sku: numToCol(cSku + 1) }, changes: [] };
+      for (const ch of changes) {
+        for (const c of [cName, cSku]) {
+          const addr = XLSX.utils.encode_cell({ r: ch.r, c });
+          const old = ws[addr] || {};
+          ws[addr] = Object.assign({}, old.s ? { s: old.s } : {}, { t: 's', v: ch.after });
+        }
+      }
+      const data = XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellStyles: true });
+      return { data: new Uint8Array(data), unknown, count, sheetName, cols: { name: numToCol(cName + 1), sku: numToCol(cSku + 1) }, changes };
+    }
+    throw new Error('找不到「' + NAME + '」「' + SKU + '」欄位，請確認是 SG 的庫存匯出檔');
+  }
+
+  return { colToNum, numToCol, READERS, readOrderFile, writePackagingXlsx, packagingStatsRows, buildStatsSheetXml, writeInventoryXlsx };
+})();
+</script>
+
+<!-- ============================================================
+     內建檔期（規則＋SKU 對應）。由 order-packaging-test/build-campaigns.js 產生，
+     不要手改；新檔期請改規則檔後重跑該腳本。
+     ============================================================ -->
+<script id="campaigns">
+/*@@CAMPAIGNS-BEGIN@@*/
+const CAMPAIGNS = [
+ {
+  "slug": "vaundy-horo",
+  "campaignName": "Vaundy ASIA ARENA TOUR 2026 “HORO” IN TAIPEI 官方周邊商品 事前線上販售",
+  "rules": {
+   "schemaVersion": 1,
+   "campaignName": "Vaundy ASIA ARENA TOUR 2026 “HORO” IN TAIPEI 官方周邊商品 事前線上販售",
+   "client": "好玩國際",
+   "estimatedAt": "2026-10",
+   "note": "份量刻度：小配件=1。M/XL 分界 16 份為估算時訂定，已用於入帳（M箱 1,622、XL箱 192）。",
+   "capacities": {
+    "bag_s": 4,
+    "bag_m": 8,
+    "bag_l": 12,
+    "box_m": 16
+   },
+   "products": [
+    {
+     "match": "Tour T-shirt “HORO”",
+     "label": "Tour T恤（短T）",
+     "units": 3,
+     "minPkg": "bag_m",
+     "forceBox": false,
+     "basis": "短T 摺疊後估算"
+    },
+    {
+     "match": "Drawcord T-shirt “HORO”",
+     "label": "Drawcord T恤（短T）",
+     "units": 3,
+     "minPkg": "bag_m",
+     "forceBox": false,
+     "basis": "短T 摺疊後估算"
+    },
+    {
+     "match": "Brush Logo T-shirt “HORO”",
+     "label": "Brush Logo T恤（短T）",
+     "units": 3,
+     "minPkg": "bag_m",
+     "forceBox": false,
+     "basis": "短T 摺疊後估算"
+    },
+    {
+     "match": "Long Sleeve Tour T-shirt “HORO”",
+     "label": "長袖T恤",
+     "units": 3,
+     "minPkg": "bag_l",
+     "forceBox": false,
+     "basis": "長T 摺疊面積大，最少大袋"
+    },
+    {
+     "match": "Logo Jacquard Towel “HORO”",
+     "label": "提花Logo毛巾",
+     "units": 4,
+     "minPkg": "bag_s",
+     "forceBox": false,
+     "basis": "大袋可裝 3 條"
+    },
+    {
+     "match": "Reversible Bucket Hat “HORO”",
+     "label": "雙面漁夫帽",
+     "units": 3,
+     "minPkg": "bag_m",
+     "forceBox": false,
+     "basis": "帽型最少中袋"
+    },
+    {
+     "match": "Large Tote Bag “HORO”",
+     "label": "大托特包",
+     "units": 4,
+     "minPkg": "bag_l",
+     "forceBox": false,
+     "basis": "尺寸大，最少大袋"
+    },
+    {
+     "match": "Mesh Water Bottle Holder “HORO”",
+     "label": "網狀水壺袋",
+     "units": 4,
+     "minPkg": "box_m",
+     "forceBox": true,
+     "basis": "現場規定一定裝紙箱"
+    },
+    {
+     "match": "Rubber Logo Keychain “HORO”",
+     "label": "橡膠Logo鑰匙圈",
+     "units": 1,
+     "minPkg": "box_m",
+     "forceBox": true,
+     "basis": "現場規定一定裝紙箱"
+    },
+    {
+     "match": "Logo Carabiner “HORO”",
+     "label": "Logo登山扣",
+     "units": 1,
+     "minPkg": "bag_s",
+     "forceBox": false,
+     "basis": "小配件"
+    },
+    {
+     "match": "Logo Phone Grip “HORO”",
+     "label": "Logo手機支架",
+     "units": 1,
+     "minPkg": "bag_s",
+     "forceBox": false,
+     "basis": "小配件"
+    },
+    {
+     "match": "Holographic Sticker Set “HORO”",
+     "label": "雷射貼紙組",
+     "units": 1,
+     "minPkg": "bag_s",
+     "forceBox": false,
+     "basis": "小配件"
+    },
+    {
+     "match": "Random Metal Logo Keychain “HORO”",
+     "label": "金屬Logo鑰匙圈(隨機款)",
+     "units": 1,
+     "minPkg": "bag_s",
+     "forceBox": false,
+     "basis": "小配件"
+    },
+    {
+     "match": "【TAIPEI limited】Rubber Band \"HORO\"",
+     "label": "台北限定橡膠手環",
+     "units": 1,
+     "minPkg": "bag_s",
+     "forceBox": false,
+     "basis": "小配件"
+    }
+   ]
+  },
+  "skuMap": {
+   "HORO-TS11": "（ 11 ）Brush Logo T-shirt “HORO” 【Gray】 L號",
+   "HORO-TS12": "（ 12 ）Brush Logo T-shirt “HORO” 【Gray】 XL號",
+   "HORO-LS13": "（ 13 ）Long Sleeve Tour T-shirt “HORO” 【Orange】 M號",
+   "HORO-LS14": "（ 14 ）Long Sleeve Tour T-shirt “HORO” 【Orange】 L號",
+   "HORO-LS15": "（ 15 ）Long Sleeve Tour T-shirt “HORO” 【Orange】 XL號",
+   "HORO-LS16": "（ 16 ）Long Sleeve Tour T-shirt “HORO” 【Gray】 M號",
+   "HORO-LS17": "（ 17 ）Long Sleeve Tour T-shirt “HORO” 【Gray】 L號",
+   "HORO-LS18": "（ 18 ）Long Sleeve Tour T-shirt “HORO” 【Gray】 XL號",
+   "HORO-TW19": "（ 19 ）Logo Jacquard Towel “HORO” 【Orange】",
+   "HORO-TW20": "（ 20 ）Logo Jacquard Towel “HORO” 【Blue】",
+   "HORO-HT21": "（ 21 ）Reversible Bucket Hat “HORO”",
+   "HORO-BG22": "（ 22 ）Large Tote Bag “HORO”",
+   "HORO-BH23": "（ 23 ）Mesh Water Bottle Holder “HORO”",
+   "HORO-KC24": "（ 24 ）Rubber Logo Keychain “HORO” 【Orange】",
+   "HORO-KC25": "（ 25 ）Rubber Logo Keychain “HORO” 【Blue】",
+   "HORO-CB26": "（ 26 ）Logo Carabiner “HORO”",
+   "HORO-PG27": "（ 27 ）Logo Phone Grip “HORO” 【Orange】",
+   "HORO-ST28": "（ 28 ）Holographic Sticker Set “HORO”",
+   "HORO-KC29": "（ 29 ）Random Metal Logo Keychain  “HORO”",
+   "HORO-WB30": "（ 30 ）【TAIPEI limited】Rubber Band \"HORO\" 【Yellow x Green】",
+   "HORO-GB00": "Gift Shopping Bag",
+   "HORO-TS01": "（ 1 ）Tour T-shirt “HORO” 【Orange】 M號",
+   "HORO-TS02": "（ 2 ）Tour T-shirt “HORO” 【Orange】 L號",
+   "HORO-TS03": "（ 3 ）Tour T-shirt “HORO” 【Orange】 XL號",
+   "HORO-TS04": "（ 4 ）Tour T-shirt “HORO” 【Blue】 M號",
+   "HORO-TS05": "（ 5 ）Tour T-shirt “HORO” 【Blue】 L號",
+   "HORO-TS06": "（ 6 ）Tour T-shirt “HORO” 【Blue】 XL號",
+   "HORO-TS07": "（ 7 ）Drawcord T-shirt “HORO” 【Charcoal】 M號",
+   "HORO-TS08": "（ 8 ）Drawcord T-shirt “HORO” 【Charcoal】 L號",
+   "HORO-TS09": "（ 9 ）Drawcord T-shirt “HORO” 【Charcoal】 XL號",
+   "HORO-TS10": "（ 10 ）Brush Logo T-shirt “HORO” 【Gray】 M號"
+  }
+ }
+];
+/*@@CAMPAIGNS-END@@*/
+</script>
+
+<script id="app">
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => Number(n).toLocaleString('zh-TW');
+const tick = () => new Promise(r => setTimeout(r, 30));
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+// 台灣時間（不用 toISOString）
+function partsTW() {
+  return Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
+}
+function nowTW() { const p = partsTW(); return p.year + '-' + p.month + '-' + p.day + ' ' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute + ':' + p.second; }
+function getTodayTW() { const p = partsTW(); return p.year + p.month + p.day; }
+
+// 所有內建檔期的 SKU 對應合併（同一 SKU 對到不同品名就記下衝突）
+const SKU_MAP = {}, SKU_CONFLICTS = [];
+for (const c of CAMPAIGNS) for (const [k, v] of Object.entries(c.skuMap || {})) {
+  if (k in SKU_MAP && SKU_MAP[k] !== v) SKU_CONFLICTS.push(k); else SKU_MAP[k] = v;
+}
+$('ver').textContent = APP_VERSION + '｜內建檔期 ' + CAMPAIGNS.length + ' 個｜SKU 對應 ' + Object.keys(SKU_MAP).length + ' 筆';
+
+function downloadBytes(u8, name) {
+  const url = URL.createObjectURL(new Blob([u8], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } ta.remove(); return ok;
+  }
+}
+function setupDrop(dropId, inputId, handler) {
+  const drop = $(dropId), input = $(inputId);
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) handler(f); });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) handler(f); });
+}
+
+// ---------- 分頁切換 ----------
+function switchTab(which) {
+  $('tabPkg').classList.toggle('on', which === 'pkg'); $('tabInv').classList.toggle('on', which === 'inv');
+  show('pagePkg', which === 'pkg'); show('pageInv', which === 'inv');
+}
+$('tabPkg').addEventListener('click', () => switchTab('pkg'));
+$('tabInv').addEventListener('click', () => switchTab('inv'));
+
+// =====================================================================
+// 分頁一：包材請款
+// =====================================================================
+const S = { fileName: '', u8: null, rd: null, campName: '', builtin: null, temp: null, ev: null, list: [], page: 0 };
+const PAGE = 50;
+
+function setPkgStatus(html) { $('pkgStatus').innerHTML = html; }
+function resetPkgCards() { ['pkgInfo', 'pkgMissing', 'pkgStatsCard', 'pkgOrdersCard'].forEach(id => show(id, false)); }
+
+async function handleOrderBuffer(fileName, buf) {
+  resetPkgCards();
+  S.fileName = fileName; S.u8 = new Uint8Array(buf); S.rd = null; S.ev = null;
+  setPkgStatus('讀取中…（約 3 秒）'); await tick();
+  const t0 = performance.now();
+  const rd = HaowanXlsx.readOrderFile(XLSX, S.u8);
+  if (rd.hasOutputCol) throw new Error('這個檔案已經有「使用包材」欄（可能是產出過的檔案），請改用客戶的原始檔。');
+  if (!rd.rows.length) throw new Error('工作表「' + rd.sheetName + '」沒有資料列。');
+  S.rd = rd;
+  const cc = {}; rd.rows.forEach(r => { cc[r['活動名稱']] = (cc[r['活動名稱']] || 0) + 1; });
+  S.campName = Object.entries(cc).sort((a, b) => b[1] - a[1])[0][0];
+  S.builtin = HaowanEngine.findCampaign(CAMPAIGNS, S.campName);
+  setPkgStatus('讀取完成（' + ((performance.now() - t0) / 1000).toFixed(1) + ' 秒）：' + esc(fileName));
+  evaluateNow();
+}
+
+function currentRules() {
+  if (S.temp) return { rules: S.temp.rules, source: '臨時規則，未入版本（' + S.temp.fileName + '）', isTemp: true };
+  if (S.builtin) return { rules: S.builtin.rules, source: '內建：' + S.builtin.slug + '（estimatedAt ' + (S.builtin.rules.estimatedAt || '－') + '）', isTemp: false };
+  return null;
+}
+
+function evaluateNow() {
+  const rd = S.rd; if (!rd) return;
+  const cur = currentRules();
+  // 檔期與規則卡
+  const colText = Object.entries(rd.colMap).map(([k, v]) => k + '→' + v).join('、');
+  $('pkgKv').innerHTML =
+    '<dt>檔案</dt><dd>' + esc(S.fileName) + '</dd>' +
+    '<dt>格式</dt><dd>' + esc(rd.reader.label) + '，工作表「' + esc(rd.sheetName) + '」，資料列 ' + fmt(rd.rows.length) + '</dd>' +
+    '<dt>欄位對應</dt><dd>' + esc(colText) + '</dd>' +
+    '<dt>活動名稱</dt><dd>' + esc(S.campName) + '</dd>' +
+    '<dt>規則</dt><dd>' + (cur ? esc(cur.source) + '，' + cur.rules.products.length + ' 款商品' : '<b>（沒有）</b>') + '</dd>' +
+    (cur && cur.rules.note ? '<dt>規則說明</dt><dd>' + esc(cur.rules.note) + '</dd>' : '');
+  let ruleMsg = '';
+  if (!cur) ruleMsg = '<div class="msg warn">這個活動沒有內建規則。請在 claude.ai Project「專案 包材計算」估好規則檔後，按「臨時匯入規則 JSON」試算；確認沒問題再交給 Claude Code 寫進工具。</div>';
+  else if (cur.isTemp && String(cur.rules.campaignName || '').trim() !== S.campName.trim()) ruleMsg = '<div class="msg warn">注意：規則檔的活動名稱（' + esc(cur.rules.campaignName) + '）跟訂單檔不同，請確認是不是用錯規則檔。</div>';
+  else if (cur.isTemp) ruleMsg = '<div class="msg warn">使用臨時規則：產出的「包材統計」會註明「臨時規則，未入版本」。</div>';
+  $('pkgRuleMsg').innerHTML = ruleMsg;
+  show('btnUseBuiltin', !!S.temp && !!S.builtin);
+  show('pkgInfo', true);
+  if (!cur) return;
+
+  const ev = HaowanEngine.evaluate(rd.rows, cur.rules);
+  S.ev = ev;
+
+  // 阻擋
+  const blocked = ev.blockers.length > 0;
+  show('pkgMissing', blocked);
+  if (blocked) {
+    $('pkgBlockers').textContent = ev.blockers.join('\n') +
+      (ev.campaigns.length > 1 ? '\n活動名稱：' + ev.campaigns.map(c => c.name + '（' + fmt(c.count) + ' 列）').join('、') : '') +
+      (ev.unknownTypes.length ? '\n票卷型態：' + ev.unknownTypes.map(t => (t.type || '（空白）') + '（' + t.count + ' 列）').join('、') : '');
+    $('missingBody').innerHTML = ev.missing.map(m => '<tr><td>' + esc(m.name) + '</td><td class="num">' + fmt(m.count) + '</td></tr>').join('');
+    show('missingWrap', ev.missing.length > 0);
+    $('copyMsg').textContent = '';
+  }
+
+  // 統計
+  if (ev.stats) {
+    const s = ev.stats;
+    $('pkgStats').innerHTML = s.byPkg.map(p =>
+      '<div class="stat"><div class="l">' + esc(p.name) + '</div><div class="n">' + fmt(p.count) + '</div><div class="a">× ' + p.price + ' ＝ ' + fmt(p.amount) + ' 元</div></div>').join('') +
+      '<div class="stat total"><div class="l">合計</div><div class="n">' + fmt(s.totalAmount) + ' 元</div><div class="a">' + fmt(s.totalCount) + ' 單</div></div>';
+    $('pkgCounts').textContent = '有效訂單 ' + fmt(s.validOrders) + ' 單，退票訂單 ' + fmt(s.refundOrders) + ' 單（未出貨，不計費）' + (blocked ? '。有阻擋問題，數字不完整，不能產出。' : '');
+    $('btnDownload').disabled = blocked;
+    $('dlMsg').textContent = blocked ? '請先解決上面的問題' : '';
+    show('pkgStatsCard', true);
+  }
+
+  // 訂單表
+  const sel = $('fPkg');
+  sel.innerHTML = '<option value="">全部包材</option>' + HaowanEngine.PKGS.map(p => '<option value="' + p.key + '">' + esc(p.name) + '</option>').join('') +
+    '<option value="refund">退票-未出貨</option>' + (ev.orders.some(o => o.status === 'missing') ? '<option value="missing">缺規則</option>' : '');
+  S.page = 0;
+  applyFilter();
+  show('pkgOrdersCard', true);
+}
+
+const PKG_NAME = Object.fromEntries(HaowanEngine.PKGS.map(p => [p.key, p]));
+function applyFilter() {
+  const ev = S.ev; if (!ev) return;
+  const q = $('fSearch').value.trim(), fp = $('fPkg').value, fn = $('fNote').checked;
+  S.list = ev.orders.filter(o => {
+    if (q && !o.id.includes(q)) return false;
+    if (fn && !o.note) return false;
+    if (fp === 'refund') return o.status === 'refund';
+    if (fp === 'missing') return o.status === 'missing';
+    if (fp) return o.pkg === fp;
+    return true;
+  });
+  const maxPage = Math.max(0, Math.ceil(S.list.length / PAGE) - 1);
+  if (S.page > maxPage) S.page = maxPage;
+  $('fCount').textContent = '共 ' + fmt(S.list.length) + ' 單';
+  renderOrders();
+}
+function renderOrders() {
+  const start = S.page * PAGE, rows = S.list.slice(start, start + PAGE);
+  $('ordersBody').innerHTML = rows.map(o => {
+    const items = Object.entries(o.items).map(([k, v]) => esc(k) + '×' + v).join('、');
+    let tag;
+    if (o.status === 'refund') tag = '<span class="tag refund">退票-未出貨</span>';
+    else if (o.status === 'missing') tag = '<span class="tag missing">缺規則</span>';
+    else tag = '<span class="tag ' + PKG_NAME[o.pkg].kind + '">' + esc(PKG_NAME[o.pkg].name) + '</span>';
+    return '<tr class="' + (o.status === 'refund' ? 'refund' : '') + '"><td class="id">' + esc(o.id) + '</td><td class="items">' + (items || '（整單退票）') +
+      '</td><td class="num hide-sm">' + (o.U == null ? '' : o.U) + '</td><td>' + tag + '</td><td>' + esc(o.note) + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="muted">沒有符合的訂單</td></tr>';
+  const pages = Math.max(1, Math.ceil(S.list.length / PAGE));
+  $('pgInfo').textContent = '第 ' + (S.page + 1) + ' / ' + pages + ' 頁';
+  $('pgPrev').disabled = S.page <= 0; $('pgNext').disabled = S.page >= pages - 1;
+}
+$('fSearch').addEventListener('input', () => { S.page = 0; applyFilter(); });
+$('fPkg').addEventListener('change', () => { S.page = 0; applyFilter(); });
+$('fNote').addEventListener('change', () => { S.page = 0; applyFilter(); });
+$('pgPrev').addEventListener('click', () => { if (S.page > 0) { S.page--; renderOrders(); } });
+$('pgNext').addEventListener('click', () => { S.page++; renderOrders(); });
+
+async function generatePackagingFile() {
+  const ev = S.ev, rd = S.rd, cur = currentRules();
+  if (!ev || ev.blockers.length || !cur) throw new Error('目前不能產出');
+  const labelsByRow = new Map(rd.rows.map((r, i) => [r.__row, ev.rowLabels[i]]));
+  const statsRows = HaowanXlsx.packagingStatsRows(ev.stats, { ruleSource: cur.source, appVersion: APP_VERSION, fileName: S.fileName, generatedAt: nowTW() });
+  const w = await HaowanXlsx.writePackagingXlsx(JSZip, S.u8, { sheetName: rd.sheetName, headerRow: rd.headerRow, header: '使用包材', labelsByRow, statsName: '包材統計', statsRows });
+  return { data: w.data, name: S.fileName.replace(/\.xlsx$/i, '') + '_使用包材.xlsx' };
+}
+$('btnDownload').addEventListener('click', async () => {
+  const btn = $('btnDownload'); btn.disabled = true; $('dlMsg').textContent = '產生中…（約 3 秒）'; await tick();
+  try {
+    const t0 = performance.now();
+    const out = await generatePackagingFile();
+    downloadBytes(out.data, out.name);
+    $('dlMsg').textContent = '已下載 ' + out.name + '（' + ((performance.now() - t0) / 1000).toFixed(1) + ' 秒）';
+  } catch (e) { $('dlMsg').innerHTML = '<span style="color:var(--err)">' + esc(e.message || e) + '</span>'; console.error(e); }
+  btn.disabled = false;
+});
+
+$('btnCopyMissing').addEventListener('click', async () => {
+  if (!S.ev) return;
+  const ok = await copyText(HaowanEngine.missingListText(S.campName, S.ev.missing));
+  $('copyMsg').textContent = ok ? '已複製，可以直接貼到 claude.ai Project' : '複製失敗，請手動選取表格';
+});
+
+$('btnImportRules').addEventListener('click', () => $('rulesFile').click());
+$('rulesFile').addEventListener('change', async () => {
+  const f = $('rulesFile').files[0]; $('rulesFile').value = ''; if (!f) return;
+  try {
+    const rules = JSON.parse(await f.text());
+    const errs = HaowanEngine.validateRules(rules);
+    if (errs.length) throw new Error('規則檔有問題：\n' + errs.join('\n'));
+    S.temp = { rules, fileName: f.name };
+    evaluateNow();
+  } catch (e) { $('pkgRuleMsg').innerHTML = '<div class="msg err">' + esc(e.message || e) + '</div>'; }
+});
+$('btnUseBuiltin').addEventListener('click', () => { S.temp = null; evaluateNow(); });
+
+setupDrop('pkgDrop', 'pkgFile', async f => {
+  try { await handleOrderBuffer(f.name, await f.arrayBuffer()); }
+  catch (e) { setPkgStatus('<div class="msg err">' + esc(e.message || e) + '</div>'); console.error(e); }
+});
+
+// =====================================================================
+// 分頁二：庫存回報
+// =====================================================================
+async function handleInventoryBuffer(fileName, buf) {
+  show('invResult', false); show('invDownload', false);
+  $('invStatus').textContent = '處理中…'; await tick();
+  if (SKU_CONFLICTS.length) throw new Error('內建 SKU 對應有衝突（同一 SKU 對到不同品名）：' + SKU_CONFLICTS.join('、'));
+  const r = HaowanXlsx.writeInventoryXlsx(XLSX, new Uint8Array(buf), SKU_MAP);
+  $('invStatus').textContent = fileName + '：工作表「' + r.sheetName + '」，品名在 ' + r.cols.name + ' 欄、SKU 在 ' + r.cols.sku + ' 欄，共 ' + r.count + ' 筆';
+  if (r.unknown.length) {
+    $('invMsg').innerHTML = '<div class="msg err">有 ' + r.unknown.length + ' 個 SKU 不在對應表裡，不能產出（新商品要先把對應交給 Claude Code 加進工具）：\n' +
+      r.unknown.map(u => '第 ' + u.row + ' 列：' + esc(u.sku)).join('\n') + '</div>';
+    $('invBody').innerHTML = '';
+  } else {
+    const name = '好玩國際庫存_原始名稱_' + getTodayTW() + '.xlsx';
+    const url = URL.createObjectURL(new Blob([r.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = $('invDownload'); a.href = url; a.download = name; a.textContent = '下載 ' + name; show('invDownload', true);
+    $('invMsg').innerHTML = '<div class="msg ok">' + r.changes.length + ' 筆全部換好了。</div>';
+    $('invBody').innerHTML = r.changes.map(c => '<tr><td class="id">' + esc(c.sku) + '</td><td>' + esc(c.before) + '</td><td>' + esc(c.after) + '</td></tr>').join('');
+  }
+  show('invResult', true);
+  return r;
+}
+setupDrop('invDrop', 'invFile', async f => {
+  try { await handleInventoryBuffer(f.name, await f.arrayBuffer()); }
+  catch (e) { $('invStatus').innerHTML = '<div class="msg err">' + esc(e.message || e) + '</div>'; console.error(e); }
+});
+</script>
+</body>
+</html>
